@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>SumSprint: Math Practice</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<meta name="theme-color" content="#1e6f5c">
+<style>
+:root{--bg:#eef4f7;--card:#fff;--text:#12303f;--muted:#55707d;--line:#cbdbe4;--main:#1e6f5c;--good:#1a7431;--bad:#b83227}
+@media (prefers-color-scheme:dark){:root:not([data-theme]){--bg:#0d1b23;--card:#152a35;--text:#e8f2f6;--muted:#9db6c2;--line:#2c4755;--main:#2a8f77;--good:#6fdc8c;--bad:#ff8a80}}
+:root[data-theme=dark]{--bg:#0d1b23;--card:#152a35;--text:#e8f2f6;--muted:#9db6c2;--line:#2c4755;--main:#2a8f77;--good:#6fdc8c;--bad:#ff8a80}
+:root[data-theme=ocean]{--bg:#062a45;--card:#0d3b5e;--text:#eaf6ff;--muted:#a9cbe4;--line:#24597f;--main:#0b7fab;--good:#7ee8a2;--bad:#ffa099}
+:root[data-theme=sunset]{--bg:#fff1e8;--card:#fffaf6;--text:#4a2014;--muted:#8a5544;--line:#f0c9b5;--main:#c2482b;--good:#1a7431;--bad:#a81f3d}
+:root[data-theme=candy]{--bg:#fdeef7;--card:#fff;--text:#3d1a4f;--muted:#76538a;--line:#eac4e0;--main:#9b35a8;--good:#1a7431;--bad:#b4234a}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,sans-serif;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+main{max-width:520px;margin:0 auto;padding:16px}
+h1{font-size:1.5rem;margin:4px 0 12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:12px}
+.label{font-size:.8rem;font-weight:700;color:var(--muted);margin:10px 0 6px}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+button,select,input{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 14px;min-height:44px}
+button{cursor:pointer;font-weight:600;touch-action:manipulation}
+button.on,button.primary{background:var(--main);border-color:var(--main);color:#fff}
+button.wide{width:100%;margin-top:8px}
+input[type=number]{width:90px}
+.hidden{display:none!important}
+.top{display:flex;justify-content:space-between;align-items:center;font-weight:700}
+.question{text-align:center;font-size:clamp(1.6rem,8vw,2.8rem);font-weight:800;margin:14px 0;overflow-wrap:anywhere}
+.answer{text-align:center;font-size:2rem;font-weight:700;border:2px solid var(--line);border-radius:14px;min-height:60px;padding:6px;overflow-wrap:anywhere}
+.msg{min-height:3.2em;text-align:center;margin:8px 0}
+.good{color:var(--good)}.bad{color:var(--bad)}
+.pad{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.pad button{font-size:1.5rem;min-height:56px}
+li{margin:6px 0}
+#sheet{display:none}
+@media print{body{background:#fff;color:#000}main{display:none}#sheet{display:block;padding:20px;font-family:monospace}#sheet li{margin:18px 0}#sheet .key{break-before:page}}
+</style>
+</head>
+<body>
+<main>
+<section id="setup">
+  <h1>SumSprint</h1>
+  <div class="card">
+    <div class="label">Mode</div>
+    <div class="row" id="mode"><button data-v="practice" class="on">Practice</button><button data-v="test">Test</button></div>
+    <div class="label">Operations</div>
+    <div class="row" id="ops"><button data-v="add" class="on">+</button><button data-v="sub" class="on">−</button><button data-v="mul" class="on">×</button><button data-v="div" class="on">÷</button></div>
+    <div class="label">Level</div>
+    <select id="level"><option value="0">Very easy</option><option value="1" selected>Easy</option><option value="2">Moderate</option><option value="3">Hard</option><option value="4">Very hard</option><option value="custom">Custom digits</option></select>
+    <div id="custom" class="hidden">
+      <div class="label">Digits: first number / second number</div>
+      <div class="row"><select id="topD" aria-label="Digits in first number"></select><select id="botD" aria-label="Digits in second number"></select></div>
+    </div>
+    <div class="label">Number of questions (1–50)</div>
+    <input id="count" type="number" min="1" max="50" value="10" inputmode="numeric">
+    <div class="label">Timer</div>
+    <div class="row" id="times"><button data-v="0" class="on">Off</button><button data-v="30">30 sec</button><button data-v="60">1 min</button><button data-v="120">2 min</button><button data-v="300">5 min</button></div>
+    <div class="label">Or your own time in seconds (0 = no limit)</div>
+    <input id="secs" type="number" min="0" step="10" value="0" inputmode="numeric">
+    <div class="label">Theme</div>
+    <select id="theme" aria-label="Theme"><option value="">Auto</option><option value="light">Light</option><option value="dark">Dark</option><option value="ocean">Ocean</option><option value="sunset">Sunset</option><option value="candy">Candy</option></select>
+    <div class="label">Sound</div>
+    <button id="sound">On</button>
+    <details>
+      <summary class="label">More options</summary>
+      <div class="label">Operation ratio (any numbers, e.g. 2 and 1)</div>
+      <div class="row">
+        <label>+ <input type="number" min="0" id="w_add" value="1"></label>
+        <label>− <input type="number" min="0" id="w_sub" value="1"></label>
+        <label>× <input type="number" min="0" id="w_mul" value="1"></label>
+        <label>÷ <input type="number" min="0" id="w_div" value="1"></label>
+      </div>
+    </details>
+  </div>
+  <p id="error" class="bad" role="alert"></p>
+  <button class="primary wide" id="start">Start</button>
+  <button class="wide" id="print">Worksheet with answer key</button>
+</section>
+
+<section id="quiz" class="hidden">
+  <div class="top"><button id="quit">✕ Quit</button><span id="progress"></span><span id="status"></span></div>
+  <div class="card">
+    <div class="question" id="question"></div>
+    <div class="answer" id="answer" aria-live="polite"></div>
+    <div class="msg" id="msg" role="status"></div>
+  </div>
+  <div class="pad" id="pad"></div>
+  <button class="primary wide" id="go">Submit</button>
+</section>
+
+<section id="result" class="hidden">
+  <h1>Results</h1>
+  <div class="card"><div class="question" id="score"></div><div id="best" style="text-align:center"></div></div>
+  <button class="primary wide" id="retry">Retry my mistakes</button>
+  <button class="wide" id="home">New session</button>
+  <div class="card" style="margin-top:12px"><ol id="review"></ol></div>
+</section>
+<section id="paper" class="hidden">
+  <h1>Worksheet ready</h1>
+  <button class="primary wide" id="pdf">Download PDF</button>
+  <button class="wide" id="doPrint">Print</button>
+  <button class="wide" id="back">Back</button>
+  <p id="pdfMsg" role="status"></p>
+  <div class="card" id="preview"></div>
+</section>
+</main>
+<div id="sheet"></div>
+
+<script>
+const $ = id => document.getElementById(id);
+const SYM = {add:'+', sub:'−', mul:'×', div:'÷'};
+/* digits per level: [first, second] */
+const LEVELS = {
+  add:[[1,1],[2,1],[2,2],[3,3],[4,4]],
+  sub:[[1,1],[2,1],[2,2],[3,3],[4,4]],
+  mul:[[1,1],[1,1],[2,1],[2,2],[3,2]],
+  div:[[1,1],[2,1],[2,1],[3,1],[4,2]]
+};
+
+const store = {
+  get(k){ try { return localStorage.getItem(k); } catch(e) { return null; } },
+  set(k,v){ try { localStorage.setItem(k,v); } catch(e) {} }
+};
+
+const rand = (a,b) => a + Math.floor(Math.random()*(b-a+1));
+const range = d => [d===1 ? 1 : 10**(d-1), 10**d - 1];
+
+function makeQuestion(op, d1, d2){
+  if((op==='sub' || op==='div') && d2 > d1) [d1,d2] = [d2,d1];
+  const [lo1,hi1] = range(d1), [lo2,hi2] = range(d2);
+  let a, b;
+  if(op==='div'){
+    /* exact division, answer at least 2 */
+    b = rand(Math.max(2,lo2), Math.min(hi2, Math.floor(hi1/2)));
+    a = b * rand(Math.max(2, Math.ceil(lo1/b)), Math.floor(hi1/b));
+  } else {
+    a = rand(lo1,hi1); b = rand(lo2,hi2);
+    if(op==='sub' && b > a) [a,b] = [b,a];
+  }
+  const result = op==='add' ? a+b : op==='sub' ? a-b : op==='mul' ? a*b : a/b;
+  return {a, b, op, result, user:null};
+}
+
+/* split total by weight, then shuffle */
+function opList(ops, weights, total){
+  const sum = ops.reduce((s,o)=>s+weights[o], 0);
+  const parts = ops.map(o => ({o, exact: total*weights[o]/sum}));
+  parts.forEach(p => p.n = Math.floor(p.exact));
+  let left = total - parts.reduce((s,p)=>s+p.n, 0);
+  parts.filter(p=>p.exact>0).sort((x,y)=>(y.exact-y.n)-(x.exact-x.n) || Math.random()-.5)
+       .forEach(p => { if(left>0){ p.n++; left--; } });
+  const list = parts.flatMap(p => Array(p.n).fill(p.o));
+  for(let i=list.length-1;i>0;i--){ const j=rand(0,i); [list[i],list[j]]=[list[j],list[i]]; }
+  return list;
+}
+
+let mode='practice', soundOn = store.get('sound')!=='off';
+let qs=[], index=0, typed='', answered=false, running=false, deadline=0, started=0, warned=0, tick=null, bestKey=null, audio=null;
+
+function buildSet(){
+  const ops = [...document.querySelectorAll('#ops .on')].map(b=>b.dataset.v);
+  const weights = {};
+  ops.forEach(o => weights[o] = Math.max(0, Number($('w_'+o).value)||0));
+  if(!ops.length) return fail('Choose at least one operation.');
+  if(!ops.some(o=>weights[o]>0)) return fail('Give at least one chosen operation a ratio above 0.');
+  const total = Math.min(50, Math.max(1, parseInt($('count').value)||10));
+  $('count').value = total;
+  const level = $('level').value;
+  $('error').textContent = '';
+  return opList(ops, weights, total).map(op => {
+    const [d1,d2] = level==='custom' ? [+$('topD').value, +$('botD').value] : LEVELS[op][+level];
+    return makeQuestion(op, d1, d2);
+  });
+}
+function fail(text){ $('error').textContent = text; return null; }
+
+function show(id){ ['setup','quiz','result','paper'].forEach(s => $(s).classList.toggle('hidden', s!==id)); window.scrollTo(0,0); }
+
+function begin(set, isRetry){
+  clearInterval(tick);
+  qs = set; index = 0; running = true; deadline = 0;
+  const limit = isRetry ? 0 : Math.max(0, parseInt($('secs').value)||0);
+  started = Date.now(); warned = 0;
+  bestKey = isRetry ? null : ['best', mode, $('level').value,
+    $('level').value==='custom' ? $('topD').value+'x'+$('botD').value : '',
+    [...document.querySelectorAll('#ops .on')].map(b=>b.dataset.v+$('w_'+b.dataset.v).value).join(''),
+    set.length, limit].join('|');
+  if(limit) deadline = started+limit*1000;
+  tick = setInterval(updateStatus, 250);
+  show('quiz'); render();
+}
+
+const clock = s => Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
+function updateStatus(){
+  if(!running) return;
+  const time = deadline ? Math.max(0, Math.ceil((deadline-Date.now())/1000)) : Math.floor((Date.now()-started)/1000);
+  $('status').textContent = (mode==='practice' ? '✓ ' + qs.filter(q=>q.user===q.result).length + '  ' : '') + '⏱ ' + clock(time);
+  if(deadline && time>0 && time<=5 && time!==warned){ warned=time; play('warn'); }
+  if(deadline && !time) finish(true);
+}
+
+function render(){
+  const q = qs[index];
+  typed=''; answered=false;
+  $('progress').textContent = (index+1)+' / '+qs.length;
+  $('question').textContent = q.a+' '+SYM[q.op]+' '+q.b;
+  $('answer').textContent = '?';
+  $('msg').textContent = ''; $('msg').className='msg';
+  $('go').textContent = mode==='test' ? (index===qs.length-1 ? 'Finish' : 'Next') : 'Submit';
+  updateStatus();
+}
+
+function press(key){
+  if(!running || answered) return;
+  play('tap');
+  if(key==='⌫') typed = typed.slice(0,-1);
+  else if(key==='C') typed = '';
+  else if(typed.length < 14) typed += key;
+  $('answer').textContent = typed || '?';
+}
+
+function explain(q){
+  const {a,b,op,result} = q;
+  if(op==='div') return 'Check: '+b+' × '+result+' = '+a;
+  if(op==='sub') return 'Check: '+result+' + '+b+' = '+a;
+  if(b<10) return a+' '+SYM[op]+' '+b+' = '+result;
+  const parts = String(b).split('').map((d,i,s)=>Number(d)*10**(s.length-1-i)).filter(Boolean);
+  if(parts.length<2) return a+' '+SYM[op]+' '+b+' = '+result;
+  if(op==='mul') return 'Split '+b+': ' + parts.map(p=>a+' × '+p+' = '+a*p).join(', then ') + '. Add them: '+result;
+  let run = a;
+  return 'Add in parts: ' + parts.map(p=>{ const s=run+' + '+p+' = '+(run+p); run+=p; return s; }).join(', then ');
+}
+
+/* each sound is a short run of notes: [pitch in Hz, start delay in seconds] */
+const SOUNDS = {
+  tap:[[520,0]], good:[[660,0],[880,.1]], bad:[[260,0],[196,.14]],
+  warn:[[1000,0]], done:[[523,0],[659,.12],[784,.24],[1047,.36]]
+};
+function play(name){
+  if(!soundOn) return;
+  try{
+    audio = audio || new (window.AudioContext||window.webkitAudioContext)();
+    audio.resume();
+    const length = name==='tap' ? .04 : .16, volume = name==='tap' ? .06 : .18;
+    SOUNDS[name].forEach(([pitch,delay])=>{
+      const o=audio.createOscillator(), g=audio.createGain(), t=audio.currentTime+delay;
+      o.connect(g); g.connect(audio.destination);
+      o.frequency.value = pitch;
+      g.gain.setValueAtTime(volume, t);
+      g.gain.exponentialRampToValueAtTime(.001, t+length);
+      o.start(t); o.stop(t+length);
+    });
+  }catch(e){}
+}
+
+function go(){
+  if(!running) return;
+  if(deadline && Date.now()>=deadline) return finish(true);
+  const q = qs[index];
+  if(answered) return advance();
+  if(typed===''){
+    $('msg').textContent = 'Type an answer first' + (mode==='practice' ? ', or tap Skip.' : ', or tap Skip to leave it blank.');
+    const skip = document.createElement('button');
+    skip.textContent = 'Skip';
+    skip.onclick = () => { if(mode==='practice') mark(); else advance(); };
+    $('msg').append(document.createElement('br'), skip);
+    return;
+  }
+  q.user = Number(typed);
+  if(mode==='test') return advance();
+  mark();
+}
+
+function mark(){
+  const q = qs[index], ok = q.user===q.result;
+  answered = true; play(ok?'good':'bad');
+  $('msg').className = 'msg ' + (ok?'good':'bad');
+  $('msg').textContent = ok ? '✅ Correct!' : '❌ Answer: '+q.result+'. '+explain(q);
+  $('go').textContent = index===qs.length-1 ? 'Finish' : 'Next';
+  updateStatus();
+}
+
+function advance(){
+  if(index < qs.length-1){ index++; render(); } else finish(false);
+}
+
+function finish(timeUp){
+  if(!running) return;
+  running = false; clearInterval(tick);
+  const taken = Math.round(((deadline ? Math.min(Date.now(), deadline) : Date.now()) - started)/1000);
+  const correct = qs.filter(q=>q.user===q.result).length;
+  $('score').textContent = correct+' / '+qs.length+' ('+Math.round(100*correct/qs.length)+'%)';
+  let note = (timeUp ? 'Time is up. ' : '') + 'Time taken: ' + clock(taken) + '. ';
+  if(bestKey){
+    const old = store.get(bestKey);
+    if(old===null || correct > +old){ store.set(bestKey, correct); if(old!==null) note += '🏅 New best!'; }
+    else note += 'Best with these settings: '+old+' / '+qs.length;
+  }
+  $('best').textContent = note;
+  $('retry').classList.toggle('hidden', correct===qs.length);
+  $('review').replaceChildren(...qs.map(q=>{
+    const li = document.createElement('li'), ok = q.user===q.result;
+    li.className = ok?'good':'bad';
+    li.textContent = q.a+' '+SYM[q.op]+' '+q.b+' = '+q.result+(ok?' ✓':' (you: '+(q.user===null?'blank':q.user)+'). '+explain(q));
+    return li;
+  }));
+  show('result');
+  play('done');
+}
+
+let sheetSet = [];
+function makeSheet(){
+  const set = buildSet();
+  if(!set) return;
+  sheetSet = set;
+  const list = answers => '<ol>'+set.map(q=>'<li>'+q.a+' '+SYM[q.op]+' '+q.b+' = '+(answers?q.result:'__________')+'</li>').join('')+'</ol>';
+  const html = '<h2>Math Worksheet</h2>'+list(false)+'<div class="key"><h2>Answer Key</h2>'+list(true)+'</div>';
+  $('sheet').innerHTML = $('preview').innerHTML = html;
+  $('pdfMsg').textContent = '';
+  show('paper');
+}
+
+/* small built-in PDF writer: A4, two columns, answer key on its own page */
+function makePdf(set){
+  const sym = {add:'+', sub:'\x96', mul:'\xD7', div:'\xF7'}; /* WinAnsi codes */
+  const text = (x,y,size,t) => 'BT /F1 '+size+' Tf '+x+' '+y+' Td ('+t+') Tj ET\n';
+  const page = (title, answers) => text(40,800,18,title) + set.map((q,i)=>
+    text(i<25?40:310, 760-(i%25)*29, 13, (i+1)+'. '+q.a+' '+sym[q.op]+' '+q.b+' = '+(answers?q.result:'______'))).join('');
+  const pages = [page('Math Worksheet',false), page('Answer Key',true)];
+  const objs = ['<< /Type /Catalog /Pages 2 0 R >>',
+    '<< /Type /Pages /Kids [4 0 R 6 0 R] /Count 2 >>',
+    '<< /Type /Font /Subtype /Type1 /BaseFont /Courier /Encoding /WinAnsiEncoding >>'];
+  pages.forEach((c,i)=>{
+    objs.push('<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents '+(5+i*2)+' 0 R >>');
+    objs.push('<< /Length '+c.length+' >>\nstream\n'+c+'endstream');
+  });
+  let out = '%PDF-1.4\n';
+  const at = objs.map((o,i)=>{ const pos=out.length; out += (i+1)+' 0 obj\n'+o+'\nendobj\n'; return pos; });
+  const xref = out.length;
+  out += 'xref\n0 '+(objs.length+1)+'\n0000000000 65535 f \n' + at.map(n=>String(n).padStart(10,'0')+' 00000 n \n').join('');
+  out += 'trailer\n<< /Size '+(objs.length+1)+' /Root 1 0 R >>\nstartxref\n'+xref+'\n%%EOF';
+  return new Blob([Uint8Array.from(out, c=>c.charCodeAt(0))], {type:'application/pdf'});
+}
+
+function downloadPdf(){
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(makePdf(sheetSet));
+  link.download = 'math-worksheet.pdf';
+  document.body.append(link); link.click(); link.remove();
+  setTimeout(()=>URL.revokeObjectURL(link.href), 60000);
+  $('pdfMsg').textContent = 'Check your Downloads folder. If nothing was saved, open this file in Chrome and try again.';
+}
+
+for(const id of ['topD','botD']) for(let d=1;d<=6;d++) $(id).add(new Option(d+(d>1?' digits':' digit'), d, false, d===2));
+['7','8','9','4','5','6','1','2','3','C','0','⌫'].forEach(k=>{
+  const b=document.createElement('button'); b.textContent=k; b.onclick=()=>press(k); $('pad').append(b);
+});
+$('mode').onclick = e => { const v=e.target.dataset.v; if(!v) return; mode=v;
+  [...$('mode').children].forEach(b=>b.classList.toggle('on', b.dataset.v===v)); };
+const markTime = () => [...$('times').children].forEach(b=>b.classList.toggle('on', Number(b.dataset.v)===Number($('secs').value)));
+$('times').onclick = e => { const v=e.target.dataset.v; if(v===undefined) return; $('secs').value=v; markTime(); };
+$('secs').oninput = markTime;
+function setTheme(v){
+  if(v) document.documentElement.dataset.theme = v; else delete document.documentElement.dataset.theme;
+}
+$('theme').value = store.get('theme') || '';
+setTheme($('theme').value);
+$('theme').onchange = () => { setTheme($('theme').value); store.set('theme', $('theme').value); };
+$('ops').onclick = e => { if(e.target.dataset.v) e.target.classList.toggle('on'); };
+$('level').onchange = () => $('custom').classList.toggle('hidden', $('level').value!=='custom');
+$('sound').textContent = soundOn?'On':'Off';
+$('sound').onclick = () => { soundOn=!soundOn; store.set('sound', soundOn?'on':'off'); $('sound').textContent=soundOn?'On':'Off'; play('good'); };
+$('start').onclick = () => { const s=buildSet(); if(s) begin(s,false); };
+$('print').onclick = makeSheet;
+$('pdf').onclick = downloadPdf;
+$('doPrint').onclick = () => window.print();
+$('back').onclick = () => show('setup');
+if(window.Capacitor) $('print').classList.add('hidden'); /* printing and downloads need native plugins in the app */
+$('go').onclick = e => { e.currentTarget.blur(); go(); };
+$('quit').onclick = () => { running=false; clearInterval(tick); show('setup'); };
+$('home').onclick = () => show('setup');
+$('retry').onclick = () => begin(qs.filter(q=>q.user!==q.result).map(q=>({...q,user:null})), true);
+document.addEventListener('keydown', e=>{
+  if(!running) return;
+  if(/^\d$/.test(e.key)) press(e.key);
+  else if(e.key==='Backspace') press('⌫');
+  else if(e.key==='Enter'){ e.preventDefault(); go(); }
+});
+if('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js');
+</script>
+</body>
+</html>
